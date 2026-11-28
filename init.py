@@ -269,7 +269,6 @@ def handle_game(event):
         return
     
     if event.type != pygame.MOUSEBUTTONDOWN:
-        print("INCORRECT CLICK")
         return
     print(
     "CONNECTED:",
