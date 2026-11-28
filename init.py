@@ -247,9 +247,6 @@ def handle_restart_choice(event):
 
 
 def handle_game(event):
-    #print("HANDLE GAME ENTERED")
-    #print("EVENT TYPE: ", pygame.event.event_name(event.type))
-    #print(f"SETTINGS: {settings.visible}\t SCREEN: {navigate.screen}")
     if restart_vote.stage is not None:
         print("VOTE")
         handle_restart_choice(event)
