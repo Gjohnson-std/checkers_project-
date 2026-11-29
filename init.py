@@ -804,6 +804,8 @@ DRAW_FUNCS = {
 # --------------------------------------------------
 
 clock = pygame.time.Clock()
+computer_move_time = None
+COMPUTER_MOVE_DELAY = 1500 # 1.5 seconds
 
 while running:
     for event in pygame.event.get():
@@ -844,11 +846,16 @@ while running:
         and board_state.current_player == "Black"
         and board_state.get_winner() is None
     ):
-        take_computer_turn(
-            board_state,
-            navigate.computer_difficulty
-        )
-
+        if computer_move_time is None:
+            computer_move_time = pygame.time.get_ticks()
+        if pygame.time.get_ticks() - computer_move_time >= COMPUTER_MOVE_DELAY:
+            take_computer_turn(
+                board_state,
+                navigate.computer_difficulty
+            )
+            computer_move_time = None
+    else:
+        computer_move_time = None
     # Trigger only after a completed human win
     # against the computer.
     if (
