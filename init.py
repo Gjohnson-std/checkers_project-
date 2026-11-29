@@ -216,9 +216,14 @@ restart_error_ok_button = pygame.Rect(WIDTH // 2 - 70, HEIGHT // 2 + 35, 140, 45
 
 escape_resume_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 - 45, 310, 100)
 escape_resume_img = pygame.image.load("Assets/resume.png").convert_alpha()
+
 escape_restart_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 45, 310, 100)
 restart_button_img = pygame.image.load("Assets/restart.png").convert_alpha()
-escape_exit_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 135, 310, 100)
+
+escape_settings_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 135, 310, 100)
+
+
+escape_exit_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 225, 310, 100)
 exit_button_img = pygame.image.load("Assets/Exit.png").convert_alpha()
 
 
@@ -692,9 +697,9 @@ def draw_escape_menu():
 # popup menu
     popup_menu = pygame.Rect(
         WIDTH // 2 - 210,
-        HEIGHT // 2 - 145,
+        HEIGHT // 2 - 165,
         420,
-        400
+        510
     )
     pygame.draw.rect(gameDisplay, (55,55,55), popup_menu, border_radius=12)
     pygame.draw.rect(gameDisplay, (20,20,20), popup_menu, 3 ,border_radius=12)
@@ -707,9 +712,12 @@ def draw_escape_menu():
 # Displaying the button images 
     resume_img = pygame.transform.smoothscale(escape_resume_img, escape_resume_button.size)
     restart_img = pygame.transform.smoothscale(restart_button_img, escape_restart_button.size)
+    settings_menu_img = pygame.transform.smoothscale(settings_img, escape_settings_button.size)
     exit_img = pygame.transform.smoothscale(exit_button_img, escape_exit_button.size)
+
     gameDisplay.blit(resume_img, escape_resume_button.topleft)
     gameDisplay.blit(restart_img, escape_restart_button.topleft)
+    gameDisplay.blit(settings_menu_img, escape_settings_button.topleft)
     gameDisplay.blit(exit_img, escape_exit_button.topleft)
 
 def draw_build_version():
@@ -751,6 +759,9 @@ def escape_menu_overlay(event):
         settings.play_button_sound()
         escape_menu_visible = False
         restart_vote.request()
+    elif escape_settings_button.collidepoint(event.pos):
+        settings.play_button_sound()
+        settings.visible = True
     elif escape_exit_button.collidepoint(event.pos):
         settings.play_button_sound()
         session_state.network.close()
@@ -816,14 +827,14 @@ while running:
         if restart_error_message is not None:
             handle_restart_error(event)
             continue
-        if navigate.screen == "game" and escape_menu_visible:
-            escape_menu_overlay(event)
-            continue
         if settings.visible:
             handle_settings(event)
             continue
+        if navigate.screen == "game" and escape_menu_visible:
+            escape_menu_overlay(event)
+            continue
 
-        if (navigate.screen != "home" 
+        if (navigate.screen not in ("home", "game")
             and event.type == pygame.MOUSEBUTTONDOWN 
             and settings_button.collidepoint(event.pos)):
             settings.visible = not settings.visible
@@ -882,7 +893,7 @@ while running:
 
         draw_build_version()
 
-    if navigate.screen != "home" and not escape_menu_visible: 
+    if navigate.screen not in ("home", "game") and not escape_menu_visible: 
         draw_button(settings_button, "Settings")
     if settings.visible:
         draw_settings()
