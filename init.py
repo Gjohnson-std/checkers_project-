@@ -734,6 +734,8 @@ def reset_game():
     global game_over_panel
     all_pieces = create_all_pieces()
     board_state = BoardState(all_pieces)
+    if navigate.game_mode == "computer":
+        hud.startTimer(board_state)
     move_log_panel.visable = True
     game_over_panel.visable = False
     navigate.selected_piece = None
