@@ -39,4 +39,3 @@ class RestartNetwork:
             return 0
         elapsed = time.monotonic() - self.request_started_at
         return max(0, int(self.request_timeout - elapsed + 0.999))
-    
