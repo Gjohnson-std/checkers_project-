@@ -212,11 +212,11 @@ escape_menu_visible = False
 restart_yes_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 38, 140, 50)
 restart_no_button = pygame.Rect(WIDTH // 2 + 15, HEIGHT // 2 + 38, 140, 50)
 
-escape_resume_button = pygame.Rect(WIDTH // 2 -155, HEIGHT // 2 - 20, 310, 50)
+escape_resume_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 - 45, 310, 100)
 escape_resume_img = pygame.image.load("Assets/resume.png").convert_alpha()
-escape_restart_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 45, 310, 50)
+escape_restart_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 45, 310, 100)
 restart_button_img = pygame.image.load("Assets/restart.png").convert_alpha()
-escape_exit_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 110, 310, 50)
+escape_exit_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 135, 310, 100)
 exit_button_img = pygame.image.load("Assets/Exit.png").convert_alpha()
 
 
@@ -653,11 +653,16 @@ def draw_escape_menu():
         WIDTH // 2 - 210,
         HEIGHT // 2 - 145,
         420,
-        330
+        400
     )
     pygame.draw.rect(gameDisplay, (55,55,55), popup_menu, border_radius=12)
     pygame.draw.rect(gameDisplay, (20,20,20), popup_menu, 3 ,border_radius=12)
-
+    draw_centered_text(
+        "PAUSED",
+        title_font,
+        WHITE_COLOR,
+        popup_menu.y + 20
+    )
 # Displaying the button images 
     resume_img = pygame.transform.smoothscale(escape_resume_img, escape_resume_button.size)
     restart_img = pygame.transform.smoothscale(restart_button_img, escape_restart_button.size)
@@ -665,10 +670,6 @@ def draw_escape_menu():
     gameDisplay.blit(resume_img, escape_resume_button.topleft)
     gameDisplay.blit(restart_img, escape_restart_button.topleft)
     gameDisplay.blit(exit_img, escape_exit_button.topleft)
-
-
-
-
 
 def draw_build_version():
     team_text = font.render(BUILD_VER, True, BLACK_COLOR)

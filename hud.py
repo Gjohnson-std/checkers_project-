@@ -215,7 +215,7 @@ class HUD:
 # --------------------------------------------------
     def drawCapturedPiecePanels(self, surface, board_state):
         captured = self.getCapturedPieces(board_state)
-        local_player = sessions.local_side
+        local_player = sessions.local_side or "Red"
         opponent = "Black" if local_player == "Red" else "Red"
 
         # Left panel logic = pieces captured by you
