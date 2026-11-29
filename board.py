@@ -475,13 +475,16 @@ class BoardState:
         row_delta = new_row - piece.row
         col_delta = new_col - piece.col
 
-        # Huffing rule: remember whether a capture was available
-        # before this move was made.
-        missed_jump = (
-            self.must_continue_piece is None
-            and abs(row_delta) == 1
-            and self.player_has_available_jump(self.current_player)
-)
+        print(
+            "MOVE DEBUG:",
+            piece.pieceID,
+            "FROM:", (piece.row, piece.col),
+            "TO:", (new_row, new_col),
+            "PIXEL BEFORE:", piece.rect.topleft,
+            "BOARD OFFSET:", (piece.board_x, piece.board_y),
+            "SQUARE SIZE:", piece.square_size
+        )
+
         if abs(row_delta) != abs(col_delta) or abs(row_delta) not in (1, 2):
             return False
         if self.must_continue_piece is piece and abs(row_delta) != 2:
@@ -527,6 +530,13 @@ class BoardState:
         col_log = piece.col
         kinged_log = False
         piece.move(new_row, new_col)
+        print(
+            "AFTER MOVE:",
+            piece.pieceID,
+            "BOARD POSITION:", (piece.row, piece.col),
+            "PIXEL POSITION:", (piece.rect.topleft),
+            "IN SPRITE GROUP:", piece in self.pieces
+        )
         # Promote a checker when it reaches the opposite end
         piece_color = piece.pieceID.split(" ", 1)[0]
 
@@ -536,21 +546,7 @@ class BoardState:
 
             elif piece_color == "Black" and new_row == 0:
                 piece.king_me() 
-        
-        # Apply the huffing penalty after the piece moves.
-        if missed_jump:
-            self.cells[new_row][new_col] = None
-            piece.kill()
-
-            self.moveLog.log.append({
-                "turn": len(self.moveLog.log) + 1,
-                "action": "HUFF",
-                "piece": piece.pieceID,
-                "message": (
-                    f"MISSED JUMP! {piece.pieceID} was removed."
-                )
-        })
-
+                
         # Keep the turn for another available jump; otherwise hand play to the opponent.
         if captured_piece is not None and self.get_capture_moves(piece):
             self.must_continue_piece = piece
@@ -567,6 +563,12 @@ class BoardState:
             self.game_over = True
 
         self.refresh()
+        print(
+            "AFTER REFRESH:",
+            piece.pieceID,
+            "IN SPRITE GROUP:", piece in self.pieces,
+            "BOARD CELL:", self.cells[new_row][new_col]
+        )
         return True
 
     def piece_count(self, player_color):
