@@ -278,8 +278,7 @@ def handle_restart_choice(event):
                 if not restart_network.send_restart_request():
                     restart_vote.cancel()
                     restart_error_message = (
-                        "No opponent is currently connected. "
-                        "Please connect before requesting a restart."
+                        " CAN'T RESTART: No opponent is currently connected. "
                     )
 
         elif restart_vote.stage == "vote":
@@ -328,8 +327,8 @@ def handle_game(event):
         if not session_state.network.connected or session_state.local_side is None:
             session_state.set_network_status(
                 "Connect to an opponent before moving."
-        )
-        return
+            )
+            return
     #toggle move log panel on and off
 
     if move_log_panel.button_rect.collidepoint(event.pos):

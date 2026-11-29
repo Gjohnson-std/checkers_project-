@@ -179,14 +179,17 @@ class HUD:
         if not self.timer_started:
             return
         current_time = pygame.time.get_ticks()
+        current_player = board_state.current_player()
+
         elapsed = (current_time - self.last_timer_update) / 1000
-        current_player = board_state.current_player
         self.player_times[self.active_timer] = max(
             0,
             self.player_times[self.active_timer] - elapsed
         )
         # Switch current player timer
-        self.active_timer = current_player
+        if current_player != self.active_timer:
+            self.player_times[current_player] = self.time_limit
+            self.active_timer = current_player
         self.last_timer_update = current_time
 
 # Timer will only start once opponent joins 
