@@ -379,16 +379,16 @@ def handle_game(event):
             if board_state.move_piece(piece, row, col):
                 navigate.selected_piece = board_state.must_continue_piece
                 board_state.refresh()
-                if not session_state.network.send({
-                    "type": "move",
-                    "from": [old_row, old_col],
-                    "to": [row, col],
-                }):
-                    session_state.set_network_status(
-                        "Move could not be sent; connection lost."
-                    )
+                if navigate.game_mode != "computer":
+                    if not session_state.network.send({
+                        "type": "move",
+                        "from": [old_row, old_col],
+                        "to": [row, col],
+                    }):
+                        session_state.set_network_status(
+                            "Move could not be sent; connection lost."
+                        )
         return
-
     if clicked_piece is not None:
         # Only the active player can choose a piece; the model checks moves again.
         if board_state.is_current_player_piece(clicked_piece):
