@@ -53,7 +53,6 @@ class HUD:
         self.updateTimer(board_state)
         counts = self.pieceCounts(board_state)
         self.drawPieceCounts(surface, counts)
-        self.drawCapturedPieces(surface, board_state)
         self.drawTurn(surface, board_state)
         self.drawTimer(surface)
         self.drawCapturedPiecePanels(surface, board_state)
@@ -180,14 +179,17 @@ class HUD:
         if not self.timer_started:
             return
         current_time = pygame.time.get_ticks()
+        current_player = board_state.current_player()
+
         elapsed = (current_time - self.last_timer_update) / 1000
-        current_player = board_state.current_player
         self.player_times[self.active_timer] = max(
             0,
             self.player_times[self.active_timer] - elapsed
         )
         # Switch current player timer
-        self.active_timer = current_player
+        if current_player != self.active_timer:
+            self.player_times[current_player] = self.time_limit
+            self.active_timer = current_player
         self.last_timer_update = current_time
 
 # Timer will only start once opponent joins 
@@ -215,7 +217,7 @@ class HUD:
 # --------------------------------------------------
     def drawCapturedPiecePanels(self, surface, board_state):
         captured = self.getCapturedPieces(board_state)
-        local_player = sessions.local_side
+        local_player = sessions.local_side or "Red"
         opponent = "Black" if local_player == "Red" else "Red"
 
         # Left panel logic = pieces captured by you
@@ -225,12 +227,10 @@ class HUD:
 
         # Sizing for sprites
         icon_size = int(32 * self.scale)
-        spacing_x = int(38 * self.scale)
         spacing_y = int(38 * self.scale)
-        max_rows = 10
-        left_start_x = self.x + int(35 * self.scale)
-        right_start_x = self.x + int(1320 * self.scale)
-        start_y = self.y + int(220 * self.scale)
+        left_start_x = self.x + int(1410 * self.scale)
+        right_start_x = self.x + int(50 * self.scale)
+        start_y = self.y + int(240 * self.scale)
 
         for pieces, start_x in (
             (left_pieces, left_start_x),
@@ -243,8 +243,7 @@ class HUD:
                 sprite = pygame.transform.smoothscale(
                     self.piece_sprites[key], (icon_size, icon_size)
                 )
-                column = index // max_rows
-                row = index % max_rows
-                x = start_x + column * spacing_x
-                y = start_y + row * spacing_y
+
+                x = start_x
+                y = start_y + index * spacing_y
                 surface.blit(sprite, (x, y))

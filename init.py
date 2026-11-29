@@ -79,12 +79,14 @@ from sessions import (
     session_buttons,
 )
 from restart import RestartVote
+from restart_network import RestartNetwork
 
 from hud import HUD
 
 from computer_player import handle_difficulty, draw_difficulty, take_computer_turn
 from victory_screen import VictoryScreen
 from settings import settings, handle_settings
+
 
 pygame.mixer.music.load("Assets/monume-retro-arcade-game-music-2-629774.mp3")
 pygame.mixer.music.play(-1)
@@ -201,11 +203,36 @@ def draw_settings():
 # Game screen
 # --------------------------------------------------
 
-restart_vote = RestartVote()
+restart_network = RestartNetwork(session_state.network)
+restart_vote = restart_network.restart_vote
+restart_error_message = None
+
+# Escape menu state
+escape_menu_visible = False
+
 restart_yes_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 38, 140, 50)
 restart_no_button = pygame.Rect(WIDTH // 2 + 15, HEIGHT // 2 + 38, 140, 50)
+restart_error_ok_button = pygame.Rect(WIDTH // 2 - 70, HEIGHT // 2 + 35, 140, 45)
+
+escape_resume_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 - 45, 310, 100)
+escape_resume_img = pygame.image.load("Assets/resume.png").convert_alpha()
+
+escape_restart_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 45, 310, 100)
+restart_button_img = pygame.image.load("Assets/restart.png").convert_alpha()
+
+escape_settings_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 135, 310, 100)
+
+
+escape_exit_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 225, 310, 100)
+exit_button_img = pygame.image.load("Assets/Exit.png").convert_alpha()
+
+
+
 
 hud = HUD()
+
+# Escape menu state
+
 
 victory_screen = None
 
@@ -217,12 +244,26 @@ def reset_game():
     board_state = BoardState(all_pieces)
     navigate.selected_piece = None
     restart_vote.cancel()
+def handle_restart_error(event):
+    global restart_error_message
+    if restart_error_message is None:
+        return False
+    if event.type == pygame.MOUSEBUTTONDOWN:
+        if restart_error_ok_button.collidepoint(event.pos):
+            restart_error_message = None
+    return True
 
 def handle_restart_choice(event):
+    global restart_error_message
     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+        if restart_network.waiting_for_response:
+            return
+        if restart_network.incoming_request:
+            restart_network.send_restart_response(False)
+            restart_network.incoming_request = False
         restart_vote.cancel()
         return
-
+    
     if event.type != pygame.MOUSEBUTTONDOWN:
         return
 
@@ -230,20 +271,38 @@ def handle_restart_choice(event):
         settings.play_button_sound()
         if restart_vote.stage == "confirm":
             if navigate.game_mode == "computer":
+                restart_error_message = ("Restart is unavailable when playing against the Computer.")
+                restart_vote.cancel()
+            elif restart_network.incoming_request:
+                restart_network.send_restart_response(True)
+                restart_vote.vote(True)
+                restart_network.incoming_request = False
                 reset_game()
             else:
                 restart_vote.confirm(True)
-        elif restart_vote.vote(True):
-            reset_game()
-        return
+                if not restart_network.send_restart_request():
+                    restart_vote.cancel()
+                    restart_error_message = (
+                        " CAN'T RESTART: No opponent is currently connected. "
+                    )
+
+        elif restart_vote.stage == "vote":
+            restart_network.send_restart_response(True)
+            if restart_vote.vote(True):
+                reset_game()
 
     if restart_no_button.collidepoint(event.pos):
         settings.play_button_sound()
         if restart_vote.stage == "confirm":
-            restart_vote.confirm(False)
+            if restart_network.incoming_request:
+                restart_network.send_restart_response(False)
+                restart_network.incoming_request = False
+                restart_vote.cancel()
+            else:
+                restart_vote.confirm(False)
         elif restart_vote.stage == "vote":
+            restart_network.send_restart_response(False)
             restart_vote.vote(False)
-        return
 
 
 def handle_game(event):
@@ -251,8 +310,11 @@ def handle_game(event):
         handle_restart_choice(event)
         return
 
+# Altered this and moved restart logic within the pause menu 
+
     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-        restart_vote.request()
+        global escape_menu_visible
+        escape_menu_visible = not escape_menu_visible
         return
 
     if navigate.game_mode == "computer" and board_state.current_player == "Black":
@@ -263,14 +325,15 @@ def handle_game(event):
     
     if event.type != pygame.MOUSEBUTTONDOWN:
         return
-
+    if restart_network.waiting_for_response:
+        return
     # Only multiplayer games require a network connection.
     if navigate.game_mode != "computer":
         if not session_state.network.connected or session_state.local_side is None:
             session_state.set_network_status(
                 "Connect to an opponent before moving."
-        )
-        return
+            )
+            return
     #toggle move log panel on and off
 
     if move_log_panel.button_rect.collidepoint(event.pos):
@@ -286,6 +349,7 @@ def handle_game(event):
         elif game_over_panel.exit_game_button.collidepoint(event.pos):
             pygame.quit()
         return
+    
 
     x, y = event.pos
     board_col_x = x - board_x
@@ -380,13 +444,74 @@ def draw_game():
         BLACK_COLOR,
     )
     gameDisplay.blit(status, status.get_rect(center=(WIDTH // 2, board_y - 24)))
+    if restart_vote.stage is not None:
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 170))
+        gameDisplay.blit(overlay, (0, 0))
+        dialog = pygame.Rect(WIDTH // 2 - 280, HEIGHT // 2 - 95, 560, 200)
+        pygame.draw.rect(gameDisplay, TAN_COLOR, dialog, border_radius=10)
+        pygame.draw.rect(gameDisplay, BLACK_COLOR, dialog, 3, border_radius=10)
+        if restart_network.waiting_for_response:
+            prompt = "Waiting for a response..."
+            remaining = restart_network.get_remaining_time()
+            draw_centered_text(prompt, status_font, BLACK_COLOR, dialog.y + 35)
+            draw_centered_text(
+                f"Time remaining: {remaining}",
+                status_font,
+                BLACK_COLOR,
+                dialog.y + 80
+            )
+        elif restart_network.incoming_request:
+            prompt = "Your opponent requested a restart. Do you wish to restart?"
+            draw_centered_text(prompt, status_font, BLACK_COLOR, dialog.y + 35)
+        else:
+            prompt = "Do you wish to restart?"
+            draw_centered_text(prompt, status_font, BLACK_COLOR, dialog.y + 35)
 
+        if not restart_network.waiting_for_response:
+            draw_button(restart_yes_button, "Yes")
+            draw_button(restart_no_button, "No")
+# Restart error popup
+    if restart_error_message is not None:
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 170))
+        gameDisplay.blit(overlay, (0, 0))
+        error_dialog = pygame.Rect(WIDTH // 2 - 280, HEIGHT // 2 - 110, 560, 220)
+        pygame.draw.rect(gameDisplay, TAN_COLOR, error_dialog, border_radius=10)
+        pygame.draw.rect(gameDisplay, BLACK_COLOR, error_dialog, 3, border_radius=10)
+        draw_centered_text("Restart Unavailable", title_font, BLACK_COLOR, error_dialog.y + 30)
+        draw_centered_text(restart_error_message, status_font, BLACK_COLOR, error_dialog.y + 85)
+        draw_button(restart_error_ok_button, "OK")
+
+# This handles the network restart between the 2 computers pulling from restart_network.py
+
+def handle_restart_network_message(data):
+    message_type = data.get("type")
+
+    if message_type == "restart_request":
+        restart_network.incoming_request = True
+        restart_vote.request()
+        session_state.set_network_status("Opponent requested to restart.")
+    elif message_type == "restart_response":
+        accepted = data.get("accepted")
+        if accepted is True:
+            reset_game()
+            restart_network.clear_wait()
+            session_state.set_network_status("Opponent accepted to restart.")
+        elif accepted is False:
+            restart_vote.cancel()
+            restart_network.clear_wait()
+            session_state.set_network_status("Opponent declined to restart.")
+
+# Altered this code to move messages throught the existing code unchanged 
+# Restart messages get passed separately in the above code
 
 def apply_remote_move(data):
-    if not isinstance(data, dict) or data.get("type") != "move":
-        session_state.set_network_status(
-            "Received an unsupported network message."
-        )
+    if not isinstance(data, dict):
+        session_state.set_network_status("Received an invalid network message.")
+        return
+    if data.get("type") != "move":
+        handle_restart_network_message(data)
         return
 
     origin = data.get("from")
@@ -455,6 +580,10 @@ def process_network_events():
             session_state.set_network_status(
                 f"Network error: {message.get('message', 'unknown error')}"
             )
+    if restart_network.check_timeout():
+        session_state.set_network_status(
+            "Restart request timed out. No response received..."
+        )
     button_text = "Hide Log" if move_log_panel.visable else "Show Log"
     draw_button(move_log_panel.button_rect, button_text)
     move_log_panel.draw(gameDisplay, board_state.moveLog, ui_font, font, WHITE_COLOR, BLACK_COLOR)
@@ -558,6 +687,38 @@ def draw_victory():
         draw_button(restart_yes_button, "Yes")
         draw_button(restart_no_button, "No")
 
+def draw_escape_menu():
+    if not escape_menu_visible:
+        return
+# Dark opaque overlay with the buttons game should remain visible from behind it 
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((40, 40, 40, 165))
+    gameDisplay.blit(overlay, (0, 0))
+# popup menu
+    popup_menu = pygame.Rect(
+        WIDTH // 2 - 210,
+        HEIGHT // 2 - 165,
+        420,
+        510
+    )
+    pygame.draw.rect(gameDisplay, (55,55,55), popup_menu, border_radius=12)
+    pygame.draw.rect(gameDisplay, (20,20,20), popup_menu, 3 ,border_radius=12)
+    draw_centered_text(
+        "PAUSED",
+        title_font,
+        WHITE_COLOR,
+        popup_menu.y + 20
+    )
+# Displaying the button images 
+    resume_img = pygame.transform.smoothscale(escape_resume_img, escape_resume_button.size)
+    restart_img = pygame.transform.smoothscale(restart_button_img, escape_restart_button.size)
+    settings_menu_img = pygame.transform.smoothscale(settings_img, escape_settings_button.size)
+    exit_img = pygame.transform.smoothscale(exit_button_img, escape_exit_button.size)
+
+    gameDisplay.blit(resume_img, escape_resume_button.topleft)
+    gameDisplay.blit(restart_img, escape_restart_button.topleft)
+    gameDisplay.blit(settings_menu_img, escape_settings_button.topleft)
+    gameDisplay.blit(exit_img, escape_exit_button.topleft)
 
 def draw_build_version():
     team_text = font.render(BUILD_VER, True, BLACK_COLOR)
@@ -573,16 +734,44 @@ def reset_game():
     global game_over_panel
     all_pieces = create_all_pieces()
     board_state = BoardState(all_pieces)
-    move_log_panel.visible = True
-    game_over_panel.visible = False
+    move_log_panel.visable = True
+    game_over_panel.visable = False
     navigate.selected_piece = None
+    restart_vote.cancel()
+    restart_network.incoming_request = False
+    restart_network.clear_wait()
+
+# Handler for overlay 
+def escape_menu_overlay(event):
+    global escape_menu_visible
+    global running
+
+    if event.type == pygame.KEYDOWN:
+        if event.key == pygame.K_ESCAPE:
+            escape_menu_visible = False
+            return
+    if event.type != pygame.MOUSEBUTTONDOWN:
+        return
+    if escape_resume_button.collidepoint(event.pos):
+        settings.play_button_sound()
+        escape_menu_visible = False
+    elif escape_restart_button.collidepoint(event.pos):
+        settings.play_button_sound()
+        escape_menu_visible = False
+        restart_vote.request()
+    elif escape_settings_button.collidepoint(event.pos):
+        settings.play_button_sound()
+        settings.visible = True
+    elif escape_exit_button.collidepoint(event.pos):
+        settings.play_button_sound()
+        session_state.network.close()
+        running = False
 
 
 
 ## --------------------------------------------------
 #  Dictionaries
 # --------------------------------------------------
-
 GAME_CREATION = {
     "board": create_board,
     "pieces": create_all_pieces,
@@ -626,6 +815,8 @@ DRAW_FUNCS = {
 # --------------------------------------------------
 
 clock = pygame.time.Clock()
+computer_move_time = None
+COMPUTER_MOVE_DELAY = 1500 # 1.5 seconds
 
 while running:
     for event in pygame.event.get():
@@ -633,12 +824,17 @@ while running:
             running = False
             session_state.network.close()
             continue
-
+        if restart_error_message is not None:
+            handle_restart_error(event)
+            continue
         if settings.visible:
             handle_settings(event)
             continue
+        if navigate.screen == "game" and escape_menu_visible:
+            escape_menu_overlay(event)
+            continue
 
-        if (navigate.screen != "home" 
+        if (navigate.screen not in ("home", "game")
             and event.type == pygame.MOUSEBUTTONDOWN 
             and settings_button.collidepoint(event.pos)):
             settings.visible = not settings.visible
@@ -647,6 +843,7 @@ while running:
         handler = EVENT_HANDLERS.get(navigate.screen)
         if handler is not None:
             handler(event)
+    process_network_events()
 
     if navigate.new_game_requested:
         reset_game()
@@ -655,15 +852,21 @@ while running:
     if (
         navigate.screen == "game"
         and navigate.game_mode == "computer"
+        and not escape_menu_visible
         and restart_vote.stage is None
         and board_state.current_player == "Black"
         and board_state.get_winner() is None
     ):
-        take_computer_turn(
-            board_state,
-            navigate.computer_difficulty
-        )
-
+        if computer_move_time is None:
+            computer_move_time = pygame.time.get_ticks()
+        if pygame.time.get_ticks() - computer_move_time >= COMPUTER_MOVE_DELAY:
+            take_computer_turn(
+                board_state,
+                navigate.computer_difficulty
+            )
+            computer_move_time = None
+    else:
+        computer_move_time = None
     # Trigger only after a completed human win
     # against the computer.
     if (
@@ -685,10 +888,12 @@ while running:
 
         if draw is not None:
             draw()
+        if navigate.screen == "game" and escape_menu_visible:
+            draw_escape_menu()
 
         draw_build_version()
 
-    if navigate.screen != "home": 
+    if navigate.screen not in ("home", "game") and not escape_menu_visible: 
         draw_button(settings_button, "Settings")
     if settings.visible:
         draw_settings()
