@@ -53,7 +53,6 @@ class HUD:
         self.updateTimer(board_state)
         counts = self.pieceCounts(board_state)
         self.drawPieceCounts(surface, counts)
-        self.drawCapturedPieces(surface, board_state)
         self.drawTurn(surface, board_state)
         self.drawTimer(surface)
         self.drawCapturedPiecePanels(surface, board_state)
@@ -225,12 +224,10 @@ class HUD:
 
         # Sizing for sprites
         icon_size = int(32 * self.scale)
-        spacing_x = int(38 * self.scale)
         spacing_y = int(38 * self.scale)
-        max_rows = 10
-        left_start_x = self.x + int(35 * self.scale)
-        right_start_x = self.x + int(1320 * self.scale)
-        start_y = self.y + int(220 * self.scale)
+        left_start_x = self.x + int(1410 * self.scale)
+        right_start_x = self.x + int(50 * self.scale)
+        start_y = self.y + int(240 * self.scale)
 
         for pieces, start_x in (
             (left_pieces, left_start_x),
@@ -243,8 +240,7 @@ class HUD:
                 sprite = pygame.transform.smoothscale(
                     self.piece_sprites[key], (icon_size, icon_size)
                 )
-                column = index // max_rows
-                row = index % max_rows
-                x = start_x + column * spacing_x
-                y = start_y + row * spacing_y
+
+                x = start_x
+                y = start_y + index * spacing_y
                 surface.blit(sprite, (x, y))
