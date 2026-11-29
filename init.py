@@ -205,14 +205,12 @@ def draw_settings():
 
 restart_network = RestartNetwork(session_state.network)
 restart_vote = restart_network.restart_vote
-restart_error_message = None
 
 # Escape menu state
 escape_menu_visible = False
 
 restart_yes_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 + 38, 140, 50)
 restart_no_button = pygame.Rect(WIDTH // 2 + 15, HEIGHT // 2 + 38, 140, 50)
-restart_error_ok_button = pygame.Rect(WIDTH // 2 - 70, HEIGHT // 2 + 35, 140, 45)
 
 escape_resume_button = pygame.Rect(WIDTH // 2 - 155, HEIGHT // 2 - 45, 310, 100)
 escape_resume_img = pygame.image.load("Assets/resume.png").convert_alpha()
@@ -244,17 +242,8 @@ def reset_game():
     board_state = BoardState(all_pieces)
     navigate.selected_piece = None
     restart_vote.cancel()
-def handle_restart_error(event):
-    global restart_error_message
-    if restart_error_message is None:
-        return False
-    if event.type == pygame.MOUSEBUTTONDOWN:
-        if restart_error_ok_button.collidepoint(event.pos):
-            restart_error_message = None
-    return True
 
 def handle_restart_choice(event):
-    global restart_error_message
     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
         if restart_network.waiting_for_response:
             return
@@ -270,10 +259,7 @@ def handle_restart_choice(event):
     if restart_yes_button.collidepoint(event.pos):
         settings.play_button_sound()
         if restart_vote.stage == "confirm":
-            if navigate.game_mode == "computer":
-                restart_error_message = ("Restart is unavailable when playing against the Computer.")
-                restart_vote.cancel()
-            elif restart_network.incoming_request:
+            if restart_network.incoming_request:
                 restart_network.send_restart_response(True)
                 restart_vote.vote(True)
                 restart_network.incoming_request = False
@@ -282,8 +268,8 @@ def handle_restart_choice(event):
                 restart_vote.confirm(True)
                 if not restart_network.send_restart_request():
                     restart_vote.cancel()
-                    restart_error_message = (
-                        " CAN'T RESTART: No opponent is currently connected. "
+                    session_state.set_network_status = (
+                        "Can't restart: No opponent is currently connected."
                     )
 
         elif restart_vote.stage == "vote":
@@ -471,17 +457,6 @@ def draw_game():
         if not restart_network.waiting_for_response:
             draw_button(restart_yes_button, "Yes")
             draw_button(restart_no_button, "No")
-# Restart error popup
-    if restart_error_message is not None:
-        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 170))
-        gameDisplay.blit(overlay, (0, 0))
-        error_dialog = pygame.Rect(WIDTH // 2 - 280, HEIGHT // 2 - 110, 560, 220)
-        pygame.draw.rect(gameDisplay, TAN_COLOR, error_dialog, border_radius=10)
-        pygame.draw.rect(gameDisplay, BLACK_COLOR, error_dialog, 3, border_radius=10)
-        draw_centered_text("Restart Unavailable", title_font, BLACK_COLOR, error_dialog.y + 30)
-        draw_centered_text(restart_error_message, status_font, BLACK_COLOR, error_dialog.y + 85)
-        draw_button(restart_error_ok_button, "OK")
 
 # This handles the network restart between the 2 computers pulling from restart_network.py
 
@@ -760,7 +735,11 @@ def escape_menu_overlay(event):
     elif escape_restart_button.collidepoint(event.pos):
         settings.play_button_sound()
         escape_menu_visible = False
-        restart_vote.request()
+        if navigate.game_mode == "computer":
+            reset_game()
+        else:
+            restart_vote.request()
+
     elif escape_settings_button.collidepoint(event.pos):
         settings.play_button_sound()
         settings.visible = True
@@ -825,9 +804,6 @@ while running:
         if event.type == pygame.QUIT:
             running = False
             session_state.network.close()
-            continue
-        if restart_error_message is not None:
-            handle_restart_error(event)
             continue
         if settings.visible:
             handle_settings(event)

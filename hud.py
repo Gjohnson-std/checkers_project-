@@ -195,6 +195,7 @@ class HUD:
 # Timer will only start once opponent joins 
     def startTimer(self, board_state):
         self.timer_started = True
+        self.player_times = {"Red": self.time_limit, "Black": self.time_limit}
         self.active_timer = board_state.current_player
         self.last_timer_update = pygame.time.get_ticks()
 
