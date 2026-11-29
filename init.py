@@ -268,7 +268,7 @@ def handle_restart_choice(event):
                 restart_vote.confirm(True)
                 if not restart_network.send_restart_request():
                     restart_vote.cancel()
-                    session_state.set_network_status = (
+                    session_state.set_network_status(
                         "Can't restart: No opponent is currently connected."
                     )
 
