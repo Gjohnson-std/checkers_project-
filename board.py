@@ -546,6 +546,8 @@ class BoardState:
 
             elif piece_color == "Black" and new_row == 0:
                 piece.king_me() 
+
+        self.moveLog.add_move(piece, row_log, col_log, new_row, new_col, cap_log, piece.king)
                 
         # Keep the turn for another available jump; otherwise hand play to the opponent.
         if captured_piece is not None and self.get_capture_moves(piece):

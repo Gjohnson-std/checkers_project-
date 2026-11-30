@@ -585,7 +585,8 @@ def show_victory(player_won=True):
 
     victory_screen = VictoryScreen(
         gameDisplay,
-        player_won=player_won
+        player_won=player_won,
+        move_log=board_state.moveLog
     )
 
     navigate.go_to("victory")
