@@ -511,6 +511,7 @@ class BoardState:
 
         # Update occupancy and sprite coordinates together to keep them in sync.
         self.cells[piece.row][piece.col] = None
+        cap_log = None
         if captured_piece is not None:
             middle_row = piece.row + row_delta // 2
             middle_col = piece.col + col_delta // 2
@@ -546,6 +547,8 @@ class BoardState:
 
             elif piece_color == "Black" and new_row == 0:
                 piece.king_me() 
+
+        self.moveLog.add_move(piece, row_log, col_log, new_row, new_col, cap_log, piece.king)
                 
         # Keep the turn for another available jump; otherwise hand play to the opponent.
         if captured_piece is not None and self.get_capture_moves(piece):

@@ -10,11 +10,13 @@ WHITE = (255, 255, 255)
 
 
 class VictoryScreen:
-    def __init__(self, screen, player_won):
+    def __init__(self, screen, player_won, move_log):
         self.player_won = player_won
         self.screen = screen
         self.width, self.height = screen.get_size()
         self.start_time = pygame.time.get_ticks()
+        self.move_log = move_log
+        self.log_saved = False
 
         self.title_font = pygame.font.SysFont(
             "Arial Rounded MT Bold", 105, bold=True
@@ -63,7 +65,7 @@ class VictoryScreen:
         center_y = self.height // 2
 
         self.panel = pygame.Rect(
-            center_x - 420, center_y - 245, 840, 490
+            center_x - 420, center_y - 245, 840, 600
         )
 
         self.yes_button = pygame.Rect(
@@ -71,6 +73,9 @@ class VictoryScreen:
         )
         self.no_button = pygame.Rect(
             center_x + 40, center_y + 110, 275, 75
+        )
+        self.save_log_button = pygame.Rect(
+            center_x - 135, center_y + 200, 270, 75
         )
 
     def outlined_text(self, text, font, center, fill):
@@ -219,6 +224,7 @@ class VictoryScreen:
 
         self.draw_button(self.yes_button, "YES")
         self.draw_button(self.no_button, "NO")
+        self.draw_button(self.save_log_button, f"{'LOG SAVED' if self.log_saved else 'SAVE LOG'}")
 
     def handle_event(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN:
@@ -228,5 +234,10 @@ class VictoryScreen:
 
                 if self.no_button.collidepoint(event.pos):
                     return "main_menu"
+
+                if self.save_log_button.collidepoint(event.pos):
+                    self.log_saved = not self.log_saved
+                    self.move_log.moveLog_to_CSV(None)
+                    return
 
         return None
