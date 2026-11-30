@@ -41,6 +41,12 @@ def csv_path(tmp_path, monkeypatch):
 
 
 class TestCredentials:
+    def test_verifies_existing_credentials(self, csv_path):
+        cs.save_credentials("alice", "one")
+        assert cs.verify_credentials("alice", "one")
+        assert not cs.verify_credentials("alice", "wrong")
+        assert not cs.verify_credentials("unknown", "one")
+
     def test_saves_and_appends(self, csv_path):
         cs.save_credentials("alice", "one")
         cs.save_credentials("bob", "two")
