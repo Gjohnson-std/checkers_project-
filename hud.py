@@ -179,7 +179,7 @@ class HUD:
         if not self.timer_started:
             return
         current_time = pygame.time.get_ticks()
-        current_player = board_state.current_player()
+        current_player = board_state.current_player
 
         elapsed = (current_time - self.last_timer_update) / 1000
         self.player_times[self.active_timer] = max(

@@ -2,6 +2,7 @@ import importlib
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -224,6 +225,23 @@ class TestPieces:
         squares = [(p.row, p.col) for p in list(red) + list(black)]
         assert len(set(squares)) == 24                      # no overlaps
         assert all((r + c) % 2 == 1 for r, c in squares)    # dark squares only
+
+
+class TestHUD:
+    def test_timer_reads_current_player_after_start(self, fake_images):
+        import hud
+
+        timer = hud.HUD.__new__(hud.HUD)
+        timer.timer_started = True
+        timer.last_timer_update = pygame.time.get_ticks()
+        timer.player_times = {"Red": 240, "Black": 240}
+        timer.active_timer = "Red"
+        timer.time_limit = 300
+
+        timer.updateTimer(SimpleNamespace(current_player="Black"))
+
+        assert timer.active_timer == "Black"
+        assert timer.player_times["Black"] == timer.time_limit
 
 
 # ---------------- home ----------------
