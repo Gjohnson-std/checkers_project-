@@ -511,6 +511,7 @@ class BoardState:
 
         # Update occupancy and sprite coordinates together to keep them in sync.
         self.cells[piece.row][piece.col] = None
+        cap_log = None
         if captured_piece is not None:
             middle_row = piece.row + row_delta // 2
             middle_col = piece.col + col_delta // 2
