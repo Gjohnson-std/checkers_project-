@@ -2,7 +2,7 @@ import pygame
 from config import WIDTH, HEIGHT, back_button
 from navigate import go_to
 import navigate
-from credential_store import save_credentials, MAX_CREDENTIAL_LENGTH
+from credential_store import verify_credentials, MAX_CREDENTIAL_LENGTH
 from settings import settings
 ## --------------------------------------------------
 # Login screen 
@@ -27,12 +27,16 @@ def attempt_login():
         return
 
     try:
-        save_credentials(navigate.username, navigate.password)
+        authenticated = verify_credentials(navigate.username, navigate.password)
     except (OSError, ValueError, UnicodeDecodeError) as error:
-        navigate.status_message = f"Could not save login: {error}"
+        navigate.status_message = f"Could not check login: {error}"
         return
 
-    navigate.status_message = "Login saved."
+    if not authenticated:
+        navigate.status_message = "Invalid username or password."
+        return
+
+    navigate.status_message = "Login successful."
     go_to("select_session")
 
 # --------------------------------------------------
