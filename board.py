@@ -188,6 +188,13 @@ class MoveLogPanel():
         self.visable = True
 
         self.button_rect = pygame.Rect(900, 680, 400, 50)
+        self._cached_entry_lines = None
+        self._cached_entry_font = None
+        self._cached_entry_color = None
+        self._cached_entry_surfaces = ()
+        self._cached_title_font = None
+        self._cached_title_color = None
+        self._cached_title_surface = None
 
     def draw(self, screen, move_log, title_font, ui_font, panel_color, color):
         """Draws the move log panel which will contain the move log messages only"""
@@ -198,15 +205,37 @@ class MoveLogPanel():
         pygame.draw.rect(screen, panel_color, panel_rect, border_radius=3)
         screen.set_clip(panel_rect)
         y = 90
-        #only show the latest 15 entries
-        entries = move_log.log[-13:]
-        label = title_font.render("MOVE LOG", True, color)
+        lines = tuple(
+            line
+            for entry in move_log.log[-13:]
+            for line in entry["message"].split("\n")
+        )
+        if (
+            lines != self._cached_entry_lines
+            or ui_font is not self._cached_entry_font
+            or color != self._cached_entry_color
+        ):
+            self._cached_entry_lines = lines
+            self._cached_entry_font = ui_font
+            self._cached_entry_color = color
+            self._cached_entry_surfaces = tuple(
+                ui_font.render(line, True, color) for line in lines
+            )
+        if (
+            title_font is not self._cached_title_font
+            or color != self._cached_title_color
+        ):
+            self._cached_title_font = title_font
+            self._cached_title_color = color
+            self._cached_title_surface = title_font.render(
+                "MOVE LOG", True, color
+            )
+
+        label = self._cached_title_surface
         screen.blit(label, (910, 30))
-        for entry in entries:
-            for line in entry["message"].split("\n"):
-                text = ui_font.render(line, True, color)
-                screen.blit(text, (920, y))
-                y += 25
+        for text in self._cached_entry_surfaces:
+            screen.blit(text, (920, y))
+            y += 25
         screen.set_clip(None)
 
     def handel_moveLog_toggle(self, pos):
@@ -228,6 +257,12 @@ class GameOverPanel():
 
         self.buttons = [self.save_log_button, self.new_game_button, self.exit_game_button]
         self.visable = False
+        self._title_font = None
+        self._title_color = None
+        self._title_surface = None
+        self._winner_text = None
+        self._winner_color = None
+        self._winner_surface = None
 
     def draw(self, screen, board_state, title_font, ui_font, panel_color, color):
         """Game over panel contents"""
@@ -239,10 +274,19 @@ class GameOverPanel():
         pygame.draw.rect(screen, panel_color, self.panel_rect, border_radius=4)
         screen.set_clip(self.panel_rect)
 
-        title = title_font.render("GAME OVER", True, color)
+        if title_font is not self._title_font or color != self._title_color:
+            self._title_font = title_font
+            self._title_color = color
+            self._title_surface = title_font.render("GAME OVER", True, color)
+        title = self._title_surface
         screen.blit(title, (self.panel_rect.centerx - title.get_width() // 2, self.panel_rect.top + 20))
 
-        winner_txt = win_font.render(f"{board_state.winner} Wins!", True, color)
+        winner_text = f"{board_state.winner} Wins!"
+        if winner_text != self._winner_text or color != self._winner_color:
+            self._winner_text = winner_text
+            self._winner_color = color
+            self._winner_surface = win_font.render(winner_text, True, color)
+        winner_txt = self._winner_surface
         screen.blit(winner_txt, (self.panel_rect.centerx - winner_txt.get_width() // 2, self.panel_rect.top + 200))
 
         screen.set_clip(None)

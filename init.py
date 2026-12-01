@@ -1,4 +1,6 @@
 
+from functools import lru_cache
+
 import pygame
 pygame.init()
 pygame.mixer.init()
@@ -94,8 +96,13 @@ pygame.mixer.music.play(-1)
 # Drawing helpers -- all of these functions use varible game.Display.bilt and they have to stay in init. It'll crash if i remove them
 # --------------------------------------------------
 
+@lru_cache(maxsize=128)
+def _render_text(text, text_font, color):
+    return text_font.render(text, True, color)
+
+
 def draw_centered_text(text, text_font, color, y):
-    rendered_text = text_font.render(text, True, color)
+    rendered_text = _render_text(text, text_font, color)
     gameDisplay.blit(
         rendered_text,
         (WIDTH // 2 - rendered_text.get_width() // 2, y),
@@ -105,7 +112,7 @@ def draw_centered_text(text, text_font, color, y):
 def draw_button(rect, label):
     pygame.draw.rect(gameDisplay, TAN_COLOR, rect, border_radius=8)
     pygame.draw.rect(gameDisplay, BLACK_COLOR, rect, 3, border_radius=8)
-    rendered_label = ui_font.render(label, True, BLACK_COLOR)
+    rendered_label = _render_text(label, ui_font, BLACK_COLOR)
     gameDisplay.blit(
         rendered_label,
         (
@@ -424,11 +431,7 @@ def draw_game():
     all_pieces.draw(gameDisplay)
     # Draw HUD added 
     hud.draw(gameDisplay, board_state)
-    status = status_font.render(
-        session_state.status_message,
-        True,
-        BLACK_COLOR,
-    )
+    status = _render_text(session_state.status_message, status_font, BLACK_COLOR)
     gameDisplay.blit(status, status.get_rect(center=(WIDTH // 2, board_y - 24)))
     if restart_vote.stage is not None:
         overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
